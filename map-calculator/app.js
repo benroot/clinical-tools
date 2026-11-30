@@ -4,25 +4,21 @@
    1/3 systolic. Units are mmHg throughout.
    ------------------------------------------------------------- */
 
-// Two whole or decimal numbers separated by a slash, e.g. "120/60".
-const BLOOD_PRESSURE_PATTERN = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/;
+// A whole or decimal number, e.g. "120" or "72.5".
+const PRESSURE_PATTERN = /^\d+(?:\.\d+)?$/;
 
 /**
- * Parses a blood pressure string like "120/60" into systolic and
- * diastolic values. Returns null if the format doesn't match or
- * either value is zero.
+ * Parses one pressure field in mmHg. Returns null unless it's a
+ * plain number greater than 0.
  * @param {string} rawValue
- * @returns {{systolic: number, diastolic: number}|null}
+ * @returns {number|null}
  */
-function parseBloodPressure(rawValue) {
-  const match = BLOOD_PRESSURE_PATTERN.exec((rawValue || "").trim());
-  if (!match) return null;
+function parsePressure(rawValue) {
+  const text = (rawValue || "").trim();
+  if (!PRESSURE_PATTERN.test(text)) return null;
 
-  const systolic = Number(match[1]);
-  const diastolic = Number(match[2]);
-  if (systolic <= 0 || diastolic <= 0) return null;
-
-  return { systolic, diastolic };
+  const value = Number(text);
+  return value > 0 ? value : null;
 }
 
 /**
@@ -32,41 +28,44 @@ function parseBloodPressure(rawValue) {
  */
 function mapCalculator() {
   return {
-    bloodPressureInput: "",
-    errorMessage: "",
+    systolicInput: "",
+    diastolicInput: "",
+    systolicError: "",
+    diastolicError: "",
     systolic: "",
     diastolic: "",
     mapDisplay: "",
     note: "",
 
     get hasResult() {
-      return this.mapDisplay !== "" && this.errorMessage === "";
+      return this.mapDisplay !== "";
     },
 
     calculate() {
-      this.errorMessage = "";
+      this.systolicError = "";
+      this.diastolicError = "";
       this.systolic = "";
       this.diastolic = "";
       this.mapDisplay = "";
       this.note = "";
 
-      if (!this.bloodPressureInput.trim()) {
-        // Nothing to calculate yet; not an error state.
-        return;
+      // An empty field isn't an error, just nothing to calculate yet.
+      const systolic = parsePressure(this.systolicInput);
+      if (this.systolicInput.trim() && systolic === null) {
+        this.systolicError = "Enter systolic pressure as a number greater than 0, like 120.";
       }
-
-      const bp = parseBloodPressure(this.bloodPressureInput);
-      if (!bp) {
-        this.errorMessage = "Enter blood pressure as systolic/diastolic, like 120/60.";
-        return;
+      const diastolic = parsePressure(this.diastolicInput);
+      if (this.diastolicInput.trim() && diastolic === null) {
+        this.diastolicError = "Enter diastolic pressure as a number greater than 0, like 60.";
       }
+      if (systolic === null || diastolic === null) return;
 
-      const map = (2 * bp.diastolic + bp.systolic) / 3;
+      const map = (2 * diastolic + systolic) / 3;
 
-      this.systolic = String(bp.systolic);
-      this.diastolic = String(bp.diastolic);
+      this.systolic = String(systolic);
+      this.diastolic = String(diastolic);
       this.mapDisplay = `${Math.round(map)} mmHg`;
-      if (bp.diastolic > bp.systolic) {
+      if (diastolic > systolic) {
         this.note = "Diastolic is higher than systolic — check that the values weren't entered in reverse.";
       }
     },

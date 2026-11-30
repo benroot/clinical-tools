@@ -26,31 +26,52 @@
 
     <header class="app-header">
       <h1>Mean Arterial Pressure</h1>
-      <p>Enter a blood pressure to calculate mean arterial pressure (MAP).</p>
+      <p>Enter systolic and diastolic blood pressure to calculate mean arterial pressure (MAP).</p>
     </header>
 
     <form novalidate @submit.prevent="calculate()">
 
       <div class="field-group">
-        <label for="blood-pressure" class="form-label">Blood pressure (mmHg)</label>
+        <label for="systolic" class="form-label">Systolic BP (mmHg)</label>
         <input
           type="text"
-          id="blood-pressure"
-          name="blood-pressure"
+          id="systolic"
+          name="systolic"
           class="form-control"
-          inputmode="numeric"
+          inputmode="decimal"
           autocomplete="off"
-          placeholder="e.g. 120/60"
-          aria-describedby="blood-pressure-hint"
-          x-model="bloodPressureInput"
+          placeholder="e.g. 120"
+          aria-describedby="systolic-error"
+          :aria-invalid="systolicError ? 'true' : 'false'"
+          x-model="systolicInput"
           @input="calculate()">
-        <div id="blood-pressure-hint" class="field-hint">
-          Format: systolic/diastolic, in mmHg.
-        </div>
         <p
+          id="systolic-error"
           class="is-invalid-message text-danger mt-1"
-          x-show="errorMessage"
-          x-text="errorMessage"
+          x-show="systolicError"
+          x-text="systolicError"
+          role="alert"></p>
+      </div>
+
+      <div class="field-group">
+        <label for="diastolic" class="form-label">Diastolic BP (mmHg)</label>
+        <input
+          type="text"
+          id="diastolic"
+          name="diastolic"
+          class="form-control"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="e.g. 60"
+          aria-describedby="diastolic-error"
+          :aria-invalid="diastolicError ? 'true' : 'false'"
+          x-model="diastolicInput"
+          @input="calculate()">
+        <p
+          id="diastolic-error"
+          class="is-invalid-message text-danger mt-1"
+          x-show="diastolicError"
+          x-text="diastolicError"
           role="alert"></p>
       </div>
 
@@ -62,7 +83,7 @@
       :hidden="!hasResult">
 
       <p class="result-label">Mean arterial pressure</p>
-      <output class="result-value" for="blood-pressure" x-text="mapDisplay"></output>
+      <output class="result-value" for="systolic diastolic" x-text="mapDisplay"></output>
       <p class="calc-result">
         (2 × <span x-text="diastolic"></span> + <span x-text="systolic"></span>) ÷ 3
       </p>
