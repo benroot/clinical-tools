@@ -30,6 +30,19 @@ common code scaffold.
   "Icons" block of `<link>` tags into its `<head>` right after `<title>`,
   with paths prefixed `../` in app folders. Keep these as static tags, not
   JS-injected: iOS, Android and browsers read icons from the initial HTML.
+- **Every app page** starts its `<main class="app-shell">` with a breadcrumb
+  back to the landing page, right before `<header class="app-header">`
+  (styled by `.breadcrumb` in `shared/style.css`). The current-page item
+  matches the app's `<h1>` exactly; update both together:
+
+  ```html
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="../index.html">Clinical Tools</a></li>
+      <li class="breadcrumb-item active" aria-current="page">App name</li>
+    </ol>
+  </nav>
+  ```
 - Apps currently in this repo:
   - `date-calculator/` — apply a day/week/month/year offset to a date.
   - `pregnancy-calculator/` — estimate a due date from LMP (Naegele's Rule).

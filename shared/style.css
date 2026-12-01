@@ -29,6 +29,22 @@ body {
   padding-inline: var(--app-gutter);
 }
 
+/* "Clinical Tools › App name" trail at the top of every app page,
+   linking back to the landing page. Small and muted so it doesn't
+   compete with the app's <h1>; the link still gets a 44px-tall
+   touch target. */
+.breadcrumb {
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .app-header {
   margin-bottom: var(--app-gap);
 }
