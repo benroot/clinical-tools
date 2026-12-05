@@ -10,29 +10,21 @@ const ACETAMINOPHEN_MG_PER_ML = 160 / 5; // 160 mg/5 mL suspension
 const ACETAMINOPHEN_CONCENTRATION_LABEL = "160 mg/5 mL";
 const KG_PER_LB = 0.45359237;
 
-// A number followed by a required unit: "kg"/"k", or "lb"/"lbs"/"#"
-// for pounds. No unit -> invalid, since kg and lb values look
-// identical as bare numbers and guessing wrong would silently
-// mis-dose.
-const WEIGHT_INPUT_PATTERN = /^(\d+(?:\.\d+)?)\s*(kg|k|lbs?|#)$/i;
+// A plain positive decimal number; the unit comes from the kg | lb
+// toggle, which has no default so a pound weight can never be
+// silently read as kilograms (or vice versa).
+const WEIGHT_PATTERN = /^\d*\.?\d+$/;
 
 /**
- * Parses a weight string like "9.7kg", "9 k", "20lbs", or "20#"
- * into a value and normalized unit ("kg" or "lb"). Returns null if
- * no valid unit is present.
+ * Parses a weight field like "7.5" into a positive number, or null.
  * @param {string} rawValue
- * @returns {{value: number, unit: "kg"|"lb"}|null}
+ * @returns {number|null}
  */
-function parseWeightInput(rawValue) {
-  const match = WEIGHT_INPUT_PATTERN.exec((rawValue || "").trim());
-  if (!match) return null;
-
-  const value = Number(match[1]);
-  if (!Number.isFinite(value) || value <= 0) return null;
-
-  const unitToken = match[2].toLowerCase();
-  const unit = unitToken === "kg" || unitToken === "k" ? "kg" : "lb";
-  return { value, unit };
+function parseWeight(rawValue) {
+  const text = (rawValue || "").trim();
+  if (!WEIGHT_PATTERN.test(text)) return null;
+  const value = Number(text);
+  return value > 0 ? value : null;
 }
 
 /**
@@ -43,8 +35,11 @@ function parseWeightInput(rawValue) {
 function pediatricDosing() {
   return {
     weightInput: "",
+    weightUnit: "", // "kg" | "lb"; deliberately unselected at start
     dosePerKg: 15,
     errorMessage: "",
+    unitPrompt: "",
+    weightKgDisplay: "",
     doseMlDisplay: "",
     doseMgDisplay: "",
 
@@ -54,38 +49,33 @@ function pediatricDosing() {
 
     calculate() {
       this.errorMessage = "";
+      this.unitPrompt = "";
+      this.weightKgDisplay = "";
       this.doseMlDisplay = "";
       this.doseMgDisplay = "";
 
-      const raw = this.weightInput.trim();
-      if (!raw) return;
+      if (!this.weightInput.trim()) return;
 
-      const parsed = parseWeightInput(raw);
-      if (!parsed) {
-        this.errorMessage = "Enter the weight with a unit, e.g. 9.7kg, 9 kg, 20lbs, or 20#.";
+      const weight = parseWeight(this.weightInput);
+      if (weight === null) {
+        this.errorMessage = "Enter the weight as a number, e.g. 7.5.";
         return;
       }
 
-      const weightKg = parsed.unit === "lb" ? parsed.value * KG_PER_LB : parsed.value;
-      const doseMg = weightKg * this.dosePerKg;
+      if (!this.weightUnit) {
+        this.unitPrompt = "Choose kg or lb to calculate the dose.";
+        return;
+      }
 
+      const weightKg = this.weightUnit === "lb" ? weight * KG_PER_LB : weight;
+      if (this.weightUnit === "lb") {
+        this.weightKgDisplay = `= ${weightKg.toFixed(2)} kg`;
+      }
+
+      const doseMg = weightKg * this.dosePerKg;
       this.doseMlDisplay =
         `${(doseMg / ACETAMINOPHEN_MG_PER_ML).toFixed(1)} mL of ${ACETAMINOPHEN_CONCENTRATION_LABEL}`;
       this.doseMgDisplay = `${Math.round(doseMg)} mg`;
-    },
-
-    /**
-     * Rewrites the weight field to a normalized "value unit" form
-     * (e.g. "20 lb") once it holds a valid parse, so shorthand like
-     * "20#" or "9.7kg" settles into an unambiguous display once the
-     * user is done editing it.
-     */
-    commitWeightInput() {
-      const parsed = parseWeightInput(this.weightInput);
-      this.calculate();
-      if (parsed) {
-        this.weightInput = `${parsed.value} ${parsed.unit}`;
-      }
     },
   };
 }

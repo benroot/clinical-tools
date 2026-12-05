@@ -6,16 +6,17 @@
 
 // A calculated weight/height uses the same unit system (metric or
 // imperial) as the measurement the user entered.
-const WEIGHT_UNIT_FOR_HEIGHT_UNIT = { ftin: "lb", in: "lb", cm: "kg", m: "kg" };
+const WEIGHT_UNIT_FOR_HEIGHT_UNIT = { ftin: "lb", cm: "kg" };
 const HEIGHT_UNIT_FOR_WEIGHT_UNIT = { lb: "ftin", kg: "cm" };
 
 /**
- * Visible/announced text for a field's current unit.
- * @param {string} unit
- * @param {Object<string, string>} labels
+ * "= 81.6 kg" under a weight field while lb is picked and the field
+ * reads cleanly; "" otherwise.
  */
-function unitStatusText(unit, labels) {
-  return unit ? `Unit: ${labels[unit]}` : "Unit: not set";
+function convertedKgText(rawValue, unit) {
+  if (unit !== "lb") return "";
+  const result = parseWeight(rawValue, unit);
+  return result.ok ? `= ${formatKg(result.kg)}` : "";
 }
 
 /**
@@ -28,7 +29,8 @@ function bmiCalculator() {
     weightInput: "",
     weightUnit: "",
     weightError: "",
-    heightInput: "",
+    heightInput: "", // feet with ft/in, centimeters with cm
+    heightInchesInput: "", // only shown and read with ft/in
     heightUnit: "",
     heightError: "",
     bmiInput: "",
@@ -45,16 +47,36 @@ function bmiCalculator() {
     status: "",
     copyStatus: "",
 
-    get weightUnitText() {
-      return unitStatusText(this.weightUnit, WEIGHT_UNIT_LABELS);
+    // The note under each field: a gentle "choose a unit" reminder
+    // while a number has no unit yet (not an error, and hidden once
+    // Calculate shows the real error), else the converted value.
+    get weightNote() {
+      if (this.weightInput.trim() && !this.weightUnit) {
+        return this.weightError ? "" : "Choose kg or lb.";
+      }
+      return convertedKgText(this.weightInput, this.weightUnit);
     },
 
-    get heightUnitText() {
-      return unitStatusText(this.heightUnit, HEIGHT_UNIT_LABELS);
+    get targetNote() {
+      if (this.targetInput.trim() && !this.targetUnit) {
+        return this.targetError ? "" : "Choose kg or lb.";
+      }
+      return convertedKgText(this.targetInput, this.targetUnit);
     },
 
-    get targetUnitText() {
-      return unitStatusText(this.targetUnit, WEIGHT_UNIT_LABELS);
+    /** Unit reminder, or "= 177.8 cm" while ft/in is picked. */
+    get heightNote() {
+      if (this.hasHeight && !this.heightUnit) {
+        return this.heightError ? "" : "Choose ft/in or cm.";
+      }
+      if (this.heightUnit !== "ftin" || !this.hasHeight) return "";
+      const result = parseHeight(this.heightInput, this.heightInchesInput, this.heightUnit);
+      return result.ok ? `= ${formatNumber(result.cm)} cm` : "";
+    },
+
+    get hasHeight() {
+      return this.heightInput.trim() !== "" ||
+        (this.heightUnit === "ftin" && this.heightInchesInput.trim() !== "");
     },
 
     get baselineWeight() {
@@ -125,29 +147,6 @@ function bmiCalculator() {
     },
 
     /**
-     * A typed suffix wins over the dropdown: whenever the field
-     * holds a readable value with its own unit, the dropdown
-     * follows it so the two never disagree.
-     */
-    syncWeightUnit() {
-      this.weightError = "";
-      const result = parseWeight(this.weightInput, this.weightUnit);
-      if (result.ok && result.typed) this.weightUnit = result.unit;
-    },
-
-    syncHeightUnit() {
-      this.heightError = "";
-      const result = parseHeight(this.heightInput, this.heightUnit);
-      if (result.ok && result.typed) this.heightUnit = result.unit;
-    },
-
-    syncTargetUnit() {
-      this.targetError = "";
-      const result = parseWeight(this.targetInput, this.targetUnit);
-      if (result.ok && result.typed) this.targetUnit = result.unit;
-    },
-
-    /**
      * Sets a polite live-region message, clearing it first so the
      * same message (e.g. "Copied" twice) is announced again.
      */
@@ -169,16 +168,16 @@ function bmiCalculator() {
       // recalculated from them, until Start over.
       const recalculating = this.baseline !== null;
       const hasWeight = this.weightInput.trim() !== "";
-      const hasHeight = this.heightInput.trim() !== "";
+      const hasHeight = this.hasHeight;
       const hasBmi = !recalculating && this.bmiInput.trim() !== "";
       const filledCount = [hasWeight, hasHeight, hasBmi].filter(Boolean).length;
 
       if (recalculating && filledCount < 2) {
-        this.baselineError = "Fill in weight and height.";
+        this.baselineError = "Fill in height and weight.";
         return;
       }
       if (filledCount < 2) {
-        this.baselineError = "Fill in any two of weight, height and BMI.";
+        this.baselineError = "Fill in any two of height, weight and BMI.";
         return;
       }
       if (filledCount === 3) {
@@ -199,7 +198,7 @@ function bmiCalculator() {
         }
       }
       if (hasHeight) {
-        const result = parseHeight(this.heightInput, this.heightUnit);
+        const result = parseHeight(this.heightInput, this.heightInchesInput, this.heightUnit);
         if (result.ok) {
           known.cm = result.cm;
           enteredHeightUnit = result.unit;
@@ -214,8 +213,8 @@ function bmiCalculator() {
       }
 
       const firstInvalid =
-        (this.weightError && this.$refs.weightInput) ||
         (this.heightError && this.$refs.heightInput) ||
+        (this.weightError && this.$refs.weightInput) ||
         (this.bmiError && this.$refs.bmiInput);
       if (firstInvalid) {
         firstInvalid.focus();
@@ -228,11 +227,18 @@ function bmiCalculator() {
       // (metric/imperial) as the measurement the user entered.
       if (!hasWeight) {
         this.weightUnit = WEIGHT_UNIT_FOR_HEIGHT_UNIT[enteredHeightUnit];
-        this.weightInput = formatWeightAs(this.baseline.kg, this.weightUnit);
+        this.weightInput = weightFieldValue(this.baseline.kg, this.weightUnit);
       }
       if (!hasHeight) {
         this.heightUnit = HEIGHT_UNIT_FOR_WEIGHT_UNIT[enteredWeightUnit];
-        this.heightInput = formatHeightAs(this.baseline.cm, this.heightUnit);
+        if (this.heightUnit === "ftin") {
+          const { feet, inches } = feetInchesParts(this.baseline.cm);
+          this.heightInput = String(feet);
+          this.heightInchesInput = inches;
+        } else {
+          this.heightInput = formatNumber(this.baseline.cm);
+          this.heightInchesInput = "";
+        }
       }
       if (!hasBmi) {
         this.bmiInput = formatNumber(this.baseline.bmi);
@@ -309,6 +315,7 @@ function bmiCalculator() {
         weightUnit: "",
         weightError: "",
         heightInput: "",
+        heightInchesInput: "",
         heightUnit: "",
         heightError: "",
         bmiInput: "",
@@ -323,7 +330,7 @@ function bmiCalculator() {
         status: "",
         copyStatus: "",
       });
-      this.$nextTick(() => this.$refs.weightInput.focus());
+      this.$nextTick(() => this.$refs.heightInput.focus());
     },
   };
 }

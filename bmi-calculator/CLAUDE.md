@@ -26,19 +26,19 @@ adults.
 
 ## 1. Baseline
 
-- Fields: Weight, Height, BMI, each with a visible label. Fill any two and
+- Fields: Height, Weight, BMI (in that order), each with a visible label. Fill any two and
   press Calculate (Enter submits).
-- Fewer than two filled: "Fill in any two of weight, height and BMI."
+- Fewer than two filled: "Fill in any two of height, weight and BMI."
   All three filled: "Leave one field empty and I'll calculate it. Or use
   Start over."
 - On success the empty field shows the computed value. A calculated
   weight or height uses the same unit system as the measurement entered:
-  ft/in or in → lb, cm or m → kg; lb → ft/in, kg → cm.
+  ft/in → lb, cm → kg; lb → ft/in, kg → cm.
 - After the first Calculate, **weight and height always stay editable**
   and **BMI is locked** (read-only, with a visible note), even if BMI was
   one of the original inputs. Every later Calculate recalculates BMI from
-  the current weight and height (a missing one gives "Fill in weight and
-  height."). Results update on Calculate, not live.
+  the current weight and height (a missing one gives "Fill in height and
+  weight."). Results update on Calculate, not live.
 - **Start over** sits next to Calculate (and again beside Copy results);
   it's the only way to unlock BMI.
 - The target stores only the user's goal; its derived value follows any
@@ -48,38 +48,43 @@ adults.
 
 ### Units
 
-- Weight and height each have a unit dropdown starting at "Unit". A bare
-  number with no unit picked doesn't calculate ("Add a unit (kg or lb)" /
-  "Add a unit (ft/in, in, cm or m)").
-- A typed suffix wins, and the dropdown updates to match as you type.
-- The current unit always shows as visible text ("Unit: lb") in a polite
-  live region.
+Same entry pattern as `pediatric-dosing/`: plain number fields
+(`inputmode="decimal"`, so phones show a decimal keypad) with a toggle of
+unit buttons to the right, wrapping above the field when the row is too
+narrow (`flex-wrap-reverse`).
+
+- **Weight** and **goal weight**: `[kg | lb]`. **Height**: `[ft/in | cm]`.
+  No unit is preselected. As soon as a field holds a number with no unit,
+  a plain (non-error) note under it says "Choose kg or lb." / "Choose
+  ft/in or cm."; Calculate without a unit turns that into the field's
+  error instead.
+- Picking ft/in turns the height field into feet and shows a second
+  inches field beside it (`5` ft `10` in). Either may be blank (`5` ft,
+  or `70` in). The cm unit uses the one field. Plain inches and meters
+  were dropped as units.
+- While lb is picked, the converted weight shows under the field
+  (`= 81.6 kg`); while ft/in is picked, the converted height does
+  (`= 177.8 cm`).
 - BMI needs no unit; `27.5` and `BMI 27.5` both work.
 
 ### Parsing (`parseHeight`, `parseWeight`, `parseBmi`)
 
-Case-insensitive, extra spaces ignored, one trailing period allowed, curly
-quotes/primes equal straight quotes, period decimals only.
+Weight and height fields take a plain number only, period decimals.
 
 | Field  | Input | Result |
 |--------|-------|--------|
-| Height | `5 ft 10 in`, `5ft10in`, `5 feet 10 inches`, `5'10"`, `5′10″`, `5’10”` | 177.8 cm |
-| Height | `5 ft 10` | 177.8 cm (bare trailing inches after feet) |
-| Height | `5'`, `5 ft` | 152.4 cm |
-| Height | `5.8 ft` | 176.8 cm (decimal feet) |
-| Height | `70 in`, `70 inches` | 177.8 cm |
-| Height | `178 cm`, `178 centimeters` | 178.0 cm |
-| Height | `1.78 m`, `1.78 meters` | 178.0 cm |
-| Height | `70` | "Add a unit (ft/in, in, cm or m)" |
-| Height | `1,78 m` | "Use a period for decimals" |
-| Weight | `180 lb`, `180lbs`, `180 pounds` | 81.6 kg |
-| Weight | `82 kg`, `82kg`, `82 kilos`, `82 kilograms` | 82.0 kg |
-| Weight | `180` | "Add a unit (kg or lb)" |
-| Any    | `0`, `-5 kg` | "Enter a number greater than 0" |
-| Any    | `abc` | "Couldn't read this. Try …" with an example |
+| Height | `5` ft `10` in | 177.8 cm |
+| Height | `5` ft, inches blank | 152.4 cm |
+| Height | feet blank, `70` in | 177.8 cm |
+| Height | `178` cm | 178.0 cm |
+| Height | `178`, no unit | "Choose ft/in or cm" |
+| Weight | `180` lb | 81.6 kg |
+| Weight | `180`, no unit | "Choose kg or lb" |
+| Any    | `1,5` | "Use a period for decimals" |
+| Any    | `0`, `-5` | "Enter a number greater than 0" |
+| Any    | `abc`, `180 lb` | "Enter a number, like 72.5" |
 
-With ft/in picked in the dropdown, a bare `5 10` reads as 5 ft 10 in. Not
-supported: stone, comma decimals. No plausibility limits.
+Not supported: stone, comma decimals. No plausibility limits.
 
 ### Math
 
@@ -95,10 +100,10 @@ supported: stone, comma decimals. No plausibility limits.
 ## 2. Target
 
 - Weight / BMI mode toggle; switching modes clears the target.
-- Weight mode: goal weight (unit required, own dropdown) → BMI and WHO
-  label. The goal unit dropdown defaults to the baseline weight's unit
+- Weight mode: goal weight (unit required, own `[kg | lb]` toggle) → BMI
+  and WHO label. The goal unit defaults to the baseline weight's unit
   (set on each baseline Calculate while the goal field is empty, and on
-  mode switch); a typed suffix or a different dropdown pick still wins.
+  mode switch); the user can still pick the other unit.
 - BMI mode: goal BMI → weight in kg and lb, and WHO label.
 - Both show change from baseline, e.g. "−12.3 kg / −27.1 lb (−8.4%)"
   (percent of baseline weight, explicit sign).
@@ -118,12 +123,16 @@ Weight (lb), WHO label. Kept separate from table 3.
 
 - Copy results (experimental): plain text from `buildResultsText()` —
   baseline, target if set, both tables. "Copied" announced politely.
-- Start over clears everything and focuses the weight field.
+- Start over clears everything and focuses the height field.
 
 ## Accessibility
 
 - Visible labels; errors as text tied to their field via
   `aria-describedby` / `aria-invalid`; WHO label as text beside every BMI.
+- Unit toggles are labelled radio groups ("Weight unit", "Height unit",
+  "Goal weight unit"). With ft/in, the two height fields are labelled
+  "Height, feet" and "Height, inches"; the visible ft/in suffixes are
+  `aria-hidden`.
 - Real tables with headers, kept as tables on narrow screens (scroll inside
   `.table-responsive` rather than reflowing).
 - Touch targets ≥ 44px (from `shared/style.css`). Works at 320px and 200%
@@ -136,5 +145,6 @@ by evaluating `bmi.js` in Node.
 
 ## Possible follow-ups
 
-- `pediatric-dosing/app.js` has its own `parseWeightInput` (accepts `k` and
-  `#`). If a third app needs unit parsing, consider merging into `shared/`.
+- `pediatric-dosing/` uses the same number-field + `[kg | lb]` toggle
+  markup, with its own small `parseWeight`. If a third app needs weight
+  entry, consider moving the parsing into `shared/`.

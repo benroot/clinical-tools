@@ -33,7 +33,7 @@
 
     <header class="app-header">
       <h1>BMI</h1>
-      <p>Enter any two of weight, height and BMI to get the third, then try out a target and see weight loss and BMI category thresholds.</p>
+      <p>Enter any two of height, weight and BMI to get the third, then try out a target and see weight loss and BMI category thresholds.</p>
     </header>
 
     <!-- Polite announcements for calculated results. -->
@@ -46,65 +46,88 @@
       <form novalidate @submit.prevent="calculateBaseline()">
 
         <div class="field-group">
-          <label for="weight-input" class="form-label">Weight</label>
-          <div class="input-group">
-            <input
-              type="text"
-              id="weight-input"
-              name="weight"
-              class="form-control"
-              autocomplete="off"
-              aria-describedby="weight-unit-status weight-hint weight-error"
-              :aria-invalid="weightError ? 'true' : 'false'"
-              x-ref="weightInput"
-              x-model="weightInput"
-              @input="syncWeightUnit()">
-            <select
-              id="weight-unit"
-              class="form-select"
-              aria-label="Weight unit"
-              x-model="weightUnit"
-              @change="syncWeightUnit()">
-              <option value="">Unit</option>
-              <option value="kg">kg</option>
-              <option value="lb">lb</option>
-            </select>
+          <label for="height-input" class="form-label">Height</label>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group" role="group" aria-label="Height unit">
+              <input
+                type="radio" class="btn-check" name="height-unit" id="height-unit-ftin"
+                value="ftin" autocomplete="off" x-model="heightUnit" @change="heightError = ''">
+              <label class="btn btn-outline-primary" for="height-unit-ftin">ft/in</label>
+
+              <input
+                type="radio" class="btn-check" name="height-unit" id="height-unit-cm"
+                value="cm" autocomplete="off" x-model="heightUnit" @change="heightError = ''">
+              <label class="btn btn-outline-primary" for="height-unit-cm">cm</label>
+            </div>
+            <div class="d-flex flex-grow-1 align-items-center gap-2">
+              <input
+                type="text"
+                id="height-input"
+                name="height"
+                class="form-control"
+                inputmode="decimal"
+                autocomplete="off"
+                size="4"
+                aria-describedby="height-cm height-error"
+                :aria-label="heightUnit === 'ftin' ? 'Height, feet' : null"
+                :aria-invalid="heightError ? 'true' : 'false'"
+                x-ref="heightInput"
+                x-model="heightInput"
+                @input="heightError = ''">
+              <span aria-hidden="true" x-show="heightUnit === 'ftin'">ft</span>
+              <input
+                type="text"
+                id="height-inches-input"
+                name="height-inches"
+                class="form-control"
+                inputmode="decimal"
+                autocomplete="off"
+                size="4"
+                aria-label="Height, inches"
+                aria-describedby="height-cm height-error"
+                :aria-invalid="heightError ? 'true' : 'false'"
+                x-show="heightUnit === 'ftin'"
+                x-model="heightInchesInput"
+                @input="heightError = ''">
+              <span aria-hidden="true" x-show="heightUnit === 'ftin'">in</span>
+            </div>
           </div>
-          <p id="weight-unit-status" class="field-hint mb-0" aria-live="polite" x-text="weightUnitText"></p>
-          <p id="weight-hint" class="field-hint mb-0">For example 180 lb or 82 kg, or pick a unit and type a number.</p>
-          <p id="weight-error" class="is-invalid-message text-danger mt-1" x-show="weightError" x-text="weightError"></p>
+          <p id="height-cm" class="field-hint mb-0" x-show="heightNote" x-text="heightNote"></p>
+          <p id="height-error" class="is-invalid-message text-danger mt-1" x-show="heightError" x-text="heightError"></p>
         </div>
 
         <div class="field-group">
-          <label for="height-input" class="form-label">Height</label>
-          <div class="input-group">
-            <input
-              type="text"
-              id="height-input"
-              name="height"
-              class="form-control"
-              autocomplete="off"
-              aria-describedby="height-unit-status height-hint height-error"
-              :aria-invalid="heightError ? 'true' : 'false'"
-              x-ref="heightInput"
-              x-model="heightInput"
-              @input="syncHeightUnit()">
-            <select
-              id="height-unit"
-              class="form-select"
-              aria-label="Height unit"
-              x-model="heightUnit"
-              @change="syncHeightUnit()">
-              <option value="">Unit</option>
-              <option value="ftin">ft/in</option>
-              <option value="in">in</option>
-              <option value="cm">cm</option>
-              <option value="m">m</option>
-            </select>
+          <label for="weight-input" class="form-label">Weight</label>
+          <div class="d-flex flex-wrap gap-2">
+            <div class="btn-group" role="group" aria-label="Weight unit">
+              <input
+                type="radio" class="btn-check" name="weight-unit" id="weight-unit-kg"
+                value="kg" autocomplete="off" x-model="weightUnit" @change="weightError = ''">
+              <label class="btn btn-outline-primary" for="weight-unit-kg">kg</label>
+
+              <input
+                type="radio" class="btn-check" name="weight-unit" id="weight-unit-lb"
+                value="lb" autocomplete="off" x-model="weightUnit" @change="weightError = ''">
+              <label class="btn btn-outline-primary" for="weight-unit-lb">lb</label>
+            </div>
+            <div class="flex-grow-1">
+              <input
+                type="text"
+                id="weight-input"
+                name="weight"
+                class="form-control"
+                inputmode="decimal"
+                autocomplete="off"
+                size="8"
+                aria-describedby="weight-kg weight-error"
+                :aria-invalid="weightError ? 'true' : 'false'"
+                x-ref="weightInput"
+                x-model="weightInput"
+                @input="weightError = ''">
+            </div>
           </div>
-          <p id="height-unit-status" class="field-hint mb-0" aria-live="polite" x-text="heightUnitText"></p>
-          <p id="height-hint" class="field-hint mb-0">For example 5'10", 70 in, 178 cm or 1.78 m.</p>
-          <p id="height-error" class="is-invalid-message text-danger mt-1" x-show="heightError" x-text="heightError"></p>
+          <p id="weight-kg" class="field-hint mb-0" x-show="weightNote" x-text="weightNote"></p>
+          <p id="weight-error" class="is-invalid-message text-danger mt-1" x-show="weightError" x-text="weightError"></p>
         </div>
 
         <div class="field-group">
@@ -139,13 +162,13 @@
           <dl class="mb-0">
             <dt>BMI</dt>
             <dd>
-              <output class="result-value" for="weight-input height-input bmi-input" x-text="baselineBmi"></output>
+              <output class="result-value" for="height-input weight-input bmi-input" x-text="baselineBmi"></output>
               <span x-text="baselineCategory"></span>
             </dd>
-            <dt>Weight</dt>
-            <dd x-text="baselineWeight"></dd>
             <dt>Height</dt>
-            <dd class="mb-0" x-text="baselineHeight"></dd>
+            <dd x-text="baselineHeight"></dd>
+            <dt>Weight</dt>
+            <dd class="mb-0" x-text="baselineWeight"></dd>
           </dl>
         </section>
       </template>
@@ -176,29 +199,34 @@
 
           <div class="field-group" x-show="targetMode === 'weight'">
             <label for="target-weight-input" class="form-label">Goal weight</label>
-            <div class="input-group">
-              <input
-                type="text"
-                id="target-weight-input"
-                name="target-weight"
-                class="form-control"
-                autocomplete="off"
-                aria-describedby="target-unit-status target-weight-error"
-                :aria-invalid="targetError ? 'true' : 'false'"
-                x-model="targetInput"
-                @input="syncTargetUnit()">
-              <select
-                id="target-unit"
-                class="form-select"
-                aria-label="Goal weight unit"
-                x-model="targetUnit"
-                @change="syncTargetUnit()">
-                <option value="">Unit</option>
-                <option value="kg">kg</option>
-                <option value="lb">lb</option>
-              </select>
+            <div class="d-flex flex-wrap gap-2">
+              <div class="btn-group" role="group" aria-label="Goal weight unit">
+                <input
+                  type="radio" class="btn-check" name="target-unit" id="target-unit-kg"
+                  value="kg" autocomplete="off" x-model="targetUnit" @change="targetError = ''">
+                <label class="btn btn-outline-primary" for="target-unit-kg">kg</label>
+
+                <input
+                  type="radio" class="btn-check" name="target-unit" id="target-unit-lb"
+                  value="lb" autocomplete="off" x-model="targetUnit" @change="targetError = ''">
+                <label class="btn btn-outline-primary" for="target-unit-lb">lb</label>
+              </div>
+              <div class="flex-grow-1">
+                <input
+                  type="text"
+                  id="target-weight-input"
+                  name="target-weight"
+                  class="form-control"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  size="8"
+                  aria-describedby="target-kg target-weight-error"
+                  :aria-invalid="targetError ? 'true' : 'false'"
+                  x-model="targetInput"
+                  @input="targetError = ''">
+              </div>
             </div>
-            <p id="target-unit-status" class="field-hint mb-0" aria-live="polite" x-text="targetUnitText"></p>
+            <p id="target-kg" class="field-hint mb-0" x-show="targetNote" x-text="targetNote"></p>
             <p id="target-weight-error" class="is-invalid-message text-danger mt-1" x-show="targetError" x-text="targetError"></p>
           </div>
 

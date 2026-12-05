@@ -40,23 +40,41 @@
 
       <div class="field-group">
         <label for="weight-input" class="form-label">Weight</label>
-        <input
-          type="text"
-          id="weight-input"
-          name="weight-input"
-          class="form-control"
-          inputmode="text"
-          autocomplete="off"
-          placeholder="e.g. 9.7kg or 20lbs"
-          aria-describedby="weight-input-hint"
-          x-model="weightInput"
-          @input="calculate()"
-          @blur="commitWeightInput()"
-          @keydown.enter.prevent="commitWeightInput()">
-        <div id="weight-input-hint" class="field-hint">
-          Enter the child's weight with a unit: kg/k, or lb/lbs/# for pounds.
+        <div class="d-flex flex-wrap gap-2">
+          <div class="btn-group" role="group" aria-label="Weight unit">
+            <input
+              type="radio" class="btn-check" name="weight-unit" id="weight-unit-kg"
+              value="kg" autocomplete="off" x-model="weightUnit" @change="calculate()">
+            <label class="btn btn-outline-primary" for="weight-unit-kg">kg</label>
+
+            <input
+              type="radio" class="btn-check" name="weight-unit" id="weight-unit-lb"
+              value="lb" autocomplete="off" x-model="weightUnit" @change="calculate()">
+            <label class="btn btn-outline-primary" for="weight-unit-lb">lb</label>
+          </div>
+          <div class="flex-grow-1">
+            <input
+              type="text"
+              id="weight-input"
+              name="weight-input"
+              class="form-control"
+              inputmode="decimal"
+              autocomplete="off"
+              size="8"
+              placeholder="e.g. 7.5"
+              aria-describedby="weight-kg weight-error"
+              :aria-invalid="errorMessage ? 'true' : 'false'"
+              x-model="weightInput"
+              @input="calculate()">
+          </div>
         </div>
         <p
+          id="weight-kg"
+          class="field-hint mt-1"
+          x-show="weightKgDisplay || unitPrompt"
+          x-text="weightKgDisplay || unitPrompt"></p>
+        <p
+          id="weight-error"
           class="is-invalid-message text-danger mt-1"
           x-show="errorMessage"
           x-text="errorMessage"

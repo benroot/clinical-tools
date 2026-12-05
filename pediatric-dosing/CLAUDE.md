@@ -52,13 +52,14 @@ added (see iterations).
 
 ### Iteration 2 — weight-based calculator (current focus)
 
-- Single text input accepting weight with an inline unit — a number
-  immediately or space-separated from `kg`/`k`, or `lb`/`lbs`/`#` for pounds
-  (e.g. `9.7kg`, `9 k`, `20lbs`, `20#`). A bare number with no unit is
-  invalid — kg and lb values look identical unitless, so guessing would
-  risk a silent mis-dose. Once parsed, the field is rewritten to a
-  normalized `value unit` form (e.g. `20 lb`) on blur/enter, same pattern
-  as the date-field commit convention in `dose-counter/app.js`.
+- A plain number field (`inputmode="decimal"`, so phones show a decimal
+  keypad) with a two-button **[kg | lb]** toggle to its right; when the row
+  is too narrow for both, the toggle wraps above the field
+  (`flex-wrap-reverse`). **No unit is preselected** — kg and lb values
+  look identical, so guessing would risk a silent mis-dose. Until a unit
+  is chosen, no dose is calculated and a non-blocking hint asks for one.
+- When lb is selected, the converted weight is shown under the field
+  (e.g. `= 9.07 kg`), since the dose is computed from kg.
 - A dose-per-kg toggle, **defaulting to 15 mg/kg**, with an option to switch
   to **10 mg/kg** (the low end of the source document's range) — the
   calculator should not be hardcoded to 15 mg/kg only.

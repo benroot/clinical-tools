@@ -9,37 +9,18 @@ const KG_PER_LB = 0.45359237;
 const CM_PER_IN = 2.54;
 const MINUS_SIGN = "−";
 
-const HEIGHT_UNIT_LABELS = { ftin: "ft/in", in: "in", cm: "cm", m: "m" };
-const WEIGHT_UNIT_LABELS = { kg: "kg", lb: "lb" };
-
 const NUM = "(\\d+(?:\\.\\d+)?)";
-const FEET = "(?:'|ft|foot|feet)";
-const INCHES = "(?:\"|in|inch|inches)";
-
-const HEIGHT_PATTERNS = [
-  { unit: "ftin", pattern: new RegExp(`^${NUM} ?${FEET}(?: ?${NUM}(?: ?${INCHES})?)?$`) },
-  { unit: "in", pattern: new RegExp(`^${NUM} ?${INCHES}$`) },
-  { unit: "cm", pattern: new RegExp(`^${NUM} ?(?:cm|centimeters?|centimetres?)$`) },
-  { unit: "m", pattern: new RegExp(`^${NUM} ?(?:m|meters?|metres?)$`) },
-];
-
-const WEIGHT_PATTERNS = [
-  { unit: "kg", pattern: new RegExp(`^${NUM} ?(?:kg|kgs|kilos?|kilograms?)$`) },
-  { unit: "lb", pattern: new RegExp(`^${NUM} ?(?:lb|lbs|pounds?)$`) },
-];
-
 const BMI_PATTERN = new RegExp(`^(?:bmi ?)?${NUM}$`);
-const BARE_NUMBER_PATTERN = new RegExp(`^${NUM}$`);
-// "5 10" with ft/in chosen from the dropdown: feet then inches.
-const BARE_FEET_INCHES_PATTERN = new RegExp(`^${NUM} ${NUM}$`);
+// Weight and height fields hold a plain number; the unit comes from
+// the field's toggle buttons, never from typed text.
+const PLAIN_NUMBER_PATTERN = /^\d*\.?\d+$/;
 
 const ERRORS = {
   notPositive: "Enter a number greater than 0",
   comma: "Use a period for decimals",
-  heightUnit: "Add a unit (ft/in, in, cm or m)",
-  weightUnit: "Add a unit (kg or lb)",
-  heightUnreadable: "Couldn't read this. Try 5 ft 10 in or 178 cm",
-  weightUnreadable: "Couldn't read this. Try 180 lb or 82 kg",
+  notNumber: "Enter a number, like 72.5",
+  heightUnit: "Choose ft/in or cm",
+  weightUnit: "Choose kg or lb",
   bmiUnreadable: "Couldn't read this. Try 27.5",
 };
 
@@ -72,95 +53,55 @@ function commonEntryError(text) {
   return null;
 }
 
-function heightToCm(unit, first, second) {
-  switch (unit) {
-    case "ftin": return (first * 12 + (second || 0)) * CM_PER_IN;
-    case "in": return first * CM_PER_IN;
-    case "cm": return first;
-    case "m": return first * 100;
-  }
-  return NaN;
-}
-
-function weightToKg(unit, value) {
-  return unit === "lb" ? value * KG_PER_LB : value;
+/**
+ * Parses one plain-number field like "72.5". A blank field reads as
+ * 0, so callers decide whether blank is allowed.
+ * @param {string} rawValue
+ * @returns {{ok: true, value: number}|{ok: false, error: string}}
+ */
+function parsePlainNumber(rawValue) {
+  const text = (rawValue || "").trim();
+  if (!text) return { ok: true, value: 0 };
+  const commonError = commonEntryError(text);
+  if (commonError) return { ok: false, error: commonError };
+  if (!PLAIN_NUMBER_PATTERN.test(text)) return { ok: false, error: ERRORS.notNumber };
+  return { ok: true, value: Number(text) };
 }
 
 /**
- * Parses a height like "5'10\"", "70 in", "178 cm" or "1.78 m".
- * A typed unit wins over selectedUnit; a bare number uses
- * selectedUnit, or fails if there is none.
- * @param {string} rawValue
- * @param {string} [selectedUnit] - "ftin" | "in" | "cm" | "m" | ""
- * @returns {{ok: true, cm: number, unit: string, typed: boolean}|{ok: false, error: string}}
+ * Parses a height from its number field(s) and toggle unit. With
+ * ft/in, the main field is feet and the second field inches; either
+ * may be blank (5 ft, or 70 in). With cm, the inches field is ignored.
+ * @param {string} mainValue - feet (ft/in) or centimeters
+ * @param {string} inchesValue - only read for ft/in
+ * @param {string} unit - "ftin" | "cm" | "" (not chosen)
+ * @returns {{ok: true, cm: number, unit: string}|{ok: false, error: string}}
  */
-function parseHeight(rawValue, selectedUnit) {
-  const text = normalizeEntry(rawValue);
-  const commonError = commonEntryError(text);
-  if (commonError) return { ok: false, error: commonError };
+function parseHeight(mainValue, inchesValue, unit) {
+  const main = parsePlainNumber(mainValue);
+  if (!main.ok) return main;
+  const inches = unit === "ftin" ? parsePlainNumber(inchesValue) : { ok: true, value: 0 };
+  if (!inches.ok) return inches;
 
-  let unit = null;
-  let typed = true;
-  let match = null;
-  for (const candidate of HEIGHT_PATTERNS) {
-    match = candidate.pattern.exec(text);
-    if (match) {
-      unit = candidate.unit;
-      break;
-    }
-  }
-
-  if (!match) {
-    typed = false;
-    match = BARE_NUMBER_PATTERN.exec(text) ||
-      (selectedUnit === "ftin" ? BARE_FEET_INCHES_PATTERN.exec(text) : null);
-    if (!match) return { ok: false, error: ERRORS.heightUnreadable };
-    if (Number(match[1]) === 0 && !match[2]) return { ok: false, error: ERRORS.notPositive };
-    if (!selectedUnit) return { ok: false, error: ERRORS.heightUnit };
-    unit = selectedUnit;
-  }
-
-  const second = match[2] === undefined ? 0 : Number(match[2]);
-  const cm = heightToCm(unit, Number(match[1]), second);
-  if (!(cm > 0)) return { ok: false, error: ERRORS.notPositive };
-  return { ok: true, cm, unit, typed };
+  const cm = unit === "ftin" ? (main.value * 12 + inches.value) * CM_PER_IN : main.value;
+  if (!(main.value > 0 || inches.value > 0)) return { ok: false, error: ERRORS.notPositive };
+  if (!unit) return { ok: false, error: ERRORS.heightUnit };
+  return { ok: true, cm, unit };
 }
 
 /**
- * Parses a weight like "180 lb", "82kg" or "82 kilos". Same unit
- * rules as parseHeight().
+ * Parses a weight from its number field and toggle unit.
  * @param {string} rawValue
- * @param {string} [selectedUnit] - "kg" | "lb" | ""
- * @returns {{ok: true, kg: number, unit: string, typed: boolean}|{ok: false, error: string}}
+ * @param {string} unit - "kg" | "lb" | "" (not chosen)
+ * @returns {{ok: true, kg: number, unit: string}|{ok: false, error: string}}
  */
-function parseWeight(rawValue, selectedUnit) {
-  const text = normalizeEntry(rawValue);
-  const commonError = commonEntryError(text);
-  if (commonError) return { ok: false, error: commonError };
-
-  let unit = null;
-  let typed = true;
-  let match = null;
-  for (const candidate of WEIGHT_PATTERNS) {
-    match = candidate.pattern.exec(text);
-    if (match) {
-      unit = candidate.unit;
-      break;
-    }
-  }
-
-  if (!match) {
-    typed = false;
-    match = BARE_NUMBER_PATTERN.exec(text);
-    if (!match) return { ok: false, error: ERRORS.weightUnreadable };
-    if (Number(match[1]) === 0) return { ok: false, error: ERRORS.notPositive };
-    if (!selectedUnit) return { ok: false, error: ERRORS.weightUnit };
-    unit = selectedUnit;
-  }
-
-  const kg = weightToKg(unit, Number(match[1]));
-  if (!(kg > 0)) return { ok: false, error: ERRORS.notPositive };
-  return { ok: true, kg, unit, typed };
+function parseWeight(rawValue, unit) {
+  const result = parsePlainNumber(rawValue);
+  if (!result.ok) return result;
+  if (!(result.value > 0)) return { ok: false, error: ERRORS.notPositive };
+  if (!unit) return { ok: false, error: ERRORS.weightUnit };
+  const kg = unit === "lb" ? result.value * KG_PER_LB : result.value;
+  return { ok: true, kg, unit };
 }
 
 /**
@@ -262,12 +203,20 @@ function formatWeight(kg) {
   return `${formatKg(kg)} / ${formatLb(kg)}`;
 }
 
-/** e.g. 177.8 -> "5 ft 10.0 in". Rounds total inches first so it never shows 12.0 in. */
-function formatFeetInches(cm) {
+/**
+ * Whole feet and 1-decimal inches, e.g. 177.8 -> {feet: 5, inches: "10.0"}.
+ * Rounds total inches first so it never shows 12.0 in.
+ */
+function feetInchesParts(cm) {
   const totalInches = round1(cm / CM_PER_IN);
   const feet = Math.floor(totalInches / 12);
-  const inches = round1(totalInches - feet * 12);
-  return `${feet} ft ${inches.toFixed(1)} in`;
+  return { feet, inches: round1(totalInches - feet * 12).toFixed(1) };
+}
+
+/** e.g. 177.8 -> "5 ft 10.0 in". */
+function formatFeetInches(cm) {
+  const { feet, inches } = feetInchesParts(cm);
+  return `${feet} ft ${inches} in`;
 }
 
 function formatHeight(cm) {
@@ -278,19 +227,9 @@ function formatBmi(bmi) {
   return `${formatNumber(bmi)} (${whoCategory(bmi)})`;
 }
 
-/** A height written back into the input in the user's chosen unit. */
-function formatHeightAs(cm, unit) {
-  switch (unit) {
-    case "ftin": return formatFeetInches(cm);
-    case "in": return `${formatNumber(cm / CM_PER_IN)} in`;
-    case "m": return `${(cm / 100).toFixed(2)} m`;
-    default: return `${formatNumber(cm)} cm`;
-  }
-}
-
-/** A weight written back into the input in the user's chosen unit. */
-function formatWeightAs(kg, unit) {
-  return unit === "lb" ? formatLb(kg) : formatKg(kg);
+/** A weight written back into its number field, in the given unit. */
+function weightFieldValue(kg, unit) {
+  return formatNumber(unit === "lb" ? kg / KG_PER_LB : kg);
 }
 
 function formatSigned(value, suffix) {
@@ -317,9 +256,9 @@ function buildResultsText(baseline, target) {
     "BMI results",
     "",
     "Baseline",
-    `  Weight: ${formatWeight(baseline.kg)}`,
-    `  Height: ${formatHeight(baseline.cm)}`,
     `  BMI: ${formatBmi(baseline.bmi)}`,
+    `  Height: ${formatHeight(baseline.cm)}`,
+    `  Weight: ${formatWeight(baseline.kg)}`,
   ];
 
   if (target) {
