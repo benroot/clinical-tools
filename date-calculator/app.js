@@ -1,9 +1,48 @@
 /* -------------------------------------------------------------
    Date Calculator — Alpine component
    Relies on shared/date-utils.js being loaded first for formatDate,
-   resolveDateField, daysBetween, formatWeeksAndDays,
+   resolveDateField, applyOffset, daysBetween, formatWeeksAndDays,
    formatMonthsAndDays.
    ------------------------------------------------------------- */
+
+// A bare four-digit year, e.g. "2026", means January 1 of that year.
+// Date-calculator only: kept out of the shared resolveDateField so
+// fields like the pregnancy calculator's LMP don't silently accept it.
+const YEAR_ONLY_PATTERN = /^\d{4}$/;
+
+/**
+ * Like resolveDateField, but also accepts a bare four-digit year
+ * as January 1 of that year.
+ * @param {string} rawValue
+ * @param {Date} [referenceDate]
+ * @returns {Date|null}
+ */
+function resolveCalculatorDate(rawValue, referenceDate) {
+  const raw = (rawValue || "").trim();
+  if (YEAR_ONLY_PATTERN.test(raw)) {
+    const date = new Date(2000, 0, 1);
+    // setFullYear, not the constructor, so years 0000–0099 aren't
+    // read as 1900–1999.
+    date.setFullYear(Number(raw));
+    return date;
+  }
+  return resolveDateField(raw, referenceDate);
+}
+
+/**
+ * Formats the span between two dates as a "XyYd" years+days string:
+ * whole calendar years (same calendar-year arithmetic as the "y"
+ * offset, Feb 29 clamping to Feb 28) plus the leftover days.
+ * @param {Date} start - the earlier date
+ * @param {Date} end - the later date
+ * @returns {string}
+ */
+function formatYearsAndDays(start, end) {
+  let years = end.getFullYear() - start.getFullYear();
+  if (applyOffset(start, { unit: "y", amount: years }) > end) years -= 1;
+  const days = daysBetween(applyOffset(start, { unit: "y", amount: years }), end);
+  return `${years}y${days}d`;
+}
 
 /**
  * Alpine component for the Date Calculator page.
@@ -18,6 +57,7 @@ function dateCalculator() {
     baseDateDisplay: "",
     secondDateDisplay: "",
     differenceSummary: "",
+    yearsDisplay: "",
     monthsDisplay: "",
     weeksDisplay: "",
     daysDisplay: "",
@@ -36,14 +76,15 @@ function dateCalculator() {
       this.baseDateDisplay = "";
       this.secondDateDisplay = "";
       this.differenceSummary = "";
+      this.yearsDisplay = "";
       this.monthsDisplay = "";
       this.weeksDisplay = "";
       this.daysDisplay = "";
 
-      const baseDate = resolveDateField(this.baseDateInput);
+      const baseDate = resolveCalculatorDate(this.baseDateInput);
       if (!baseDate) {
         this.errorMessage =
-          "Enter the starting date as MM/DD/YYYY, or an offset like t+5 from today.";
+          "Enter the starting date as MM/DD/YYYY, a year like 2026, or an offset like t+5 from today.";
         return;
       }
 
@@ -52,10 +93,10 @@ function dateCalculator() {
         return;
       }
 
-      const secondDate = resolveDateField(this.secondDateInput, baseDate);
+      const secondDate = resolveCalculatorDate(this.secondDateInput, baseDate);
       if (!secondDate) {
         this.errorMessage =
-          "Enter the second date as MM/DD/YYYY, or an offset like t+5 from the base date.";
+          "Enter the second date as MM/DD/YYYY, a year like 2026, or an offset like t+5 from the base date.";
         return;
       }
 
@@ -68,6 +109,9 @@ function dateCalculator() {
         diffDays === 0
           ? "The second date is the same as the base date."
           : `The second date is ${absDays} day${absDays === 1 ? "" : "s"} ${diffDays > 0 ? "after" : "before"} the base date.`;
+      this.yearsDisplay = diffDays >= 0
+        ? formatYearsAndDays(baseDate, secondDate)
+        : formatYearsAndDays(secondDate, baseDate);
       this.monthsDisplay = formatMonthsAndDays(absDays);
       this.weeksDisplay = formatWeeksAndDays(absDays);
       this.daysDisplay = String(absDays);
@@ -75,13 +119,13 @@ function dateCalculator() {
 
     /**
      * Commits the base-date field: called on blur or Enter, never
-     * on every keystroke. If the field holds an offset like "t+5",
-     * rewrites it to the literal resolved date (e.g. "07/09/2026")
-     * so the field always settles on a real date once the user is
-     * done editing it.
+     * on every keystroke. If the field holds an offset like "t+5" or
+     * a bare year like "2026", rewrites it to the literal resolved
+     * date (e.g. "07/09/2026", "01/01/2026") so the field always
+     * settles on a real date once the user is done editing it.
      */
     commitBaseDate() {
-      const resolved = resolveDateField(this.baseDateInput);
+      const resolved = resolveCalculatorDate(this.baseDateInput);
       if (resolved) {
         this.baseDateInput = formatDate(resolved);
       }
@@ -94,9 +138,9 @@ function dateCalculator() {
      * than today.
      */
     commitSecondDate() {
-      const baseDate = resolveDateField(this.baseDateInput);
+      const baseDate = resolveCalculatorDate(this.baseDateInput);
       if (baseDate) {
-        const resolved = resolveDateField(this.secondDateInput, baseDate);
+        const resolved = resolveCalculatorDate(this.secondDateInput, baseDate);
         if (resolved) {
           this.secondDateInput = formatDate(resolved);
         }

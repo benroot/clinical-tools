@@ -24,17 +24,24 @@ app does.
 
 ## Current state
 
-Both boxes accept the same dual format — a literal `MM/DD/YYYY` date, or an
-offset (`t`/`w`/`m`/`y`). The base-date box's offset is relative to *today*;
+Both boxes accept the same formats — a literal `MM/DD/YYYY` date, a bare
+four-digit year (`2026` → January 1, 2026), or an offset (`t`/`w`/`m`/`y`).
+The bare-year form is date-calculator only (`resolveCalculatorDate` in
+`app.js`, wrapping the shared `resolveDateField`) so other apps' date fields
+don't silently accept it. Like an offset, a year is rewritten to the full
+`MM/DD/YYYY` date when the field is committed (blur or Enter). The base-date box's offset is relative to *today*;
 the second box's offset is relative to the *base date* (via
 `resolveDateField`'s reference-date parameter), so it doubles as the old
 "project forward/backward by an offset" workflow.
 
 Once both dates resolve, the result panel shows the base date, the second
-date, and the difference between them as three parallel figures — each one
+date, and the difference between them as four parallel figures — each one
 independently a full restatement of the same span, not a combined
 breakdown:
 
+- **Years + days** — whole calendar years plus leftover days, as `XyYd`
+  (`formatYearsAndDays` in `app.js`). Uses the same calendar-year
+  arithmetic as the `y` offset (Feb 29 clamps to Feb 28).
 - **Months** — flat 28-day month (`formatMonthsAndDays` in
   [`shared/date-utils.js`](../shared/date-utils.js)), matching how
   `applyOffset`'s `m` unit already works elsewhere in this app.

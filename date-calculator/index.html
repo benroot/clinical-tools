@@ -54,8 +54,9 @@
           @blur="commitBaseDate()"
           @keydown.enter.prevent="commitBaseDate()">
         <div id="base-date-hint" class="field-hint">
-          Format: MM/DD/YYYY — or enter an offset from today, like t+5, and it
-          will be replaced with the resulting date once you leave the field.
+          Format: MM/DD/YYYY — or enter a year like 2026 (January 1), or an
+          offset from today like t+5, and it will be replaced with the
+          resulting date once you leave the field.
         </div>
       </div>
 
@@ -75,9 +76,9 @@
           @blur="commitSecondDate()"
           @keydown.enter.prevent="commitSecondDate()">
         <div id="second-date-hint" class="field-hint">
-          Format: MM/DD/YYYY — or enter an offset from the base date, like
-          t+5, w-2, m+3, y-1, and it will be replaced with the resulting
-          date once you leave the field.
+          Format: MM/DD/YYYY — or enter a year like 2026 (January 1), or an
+          offset from the base date like t+5, w-2, m+3, y-1, and it will be
+          replaced with the resulting date once you leave the field.
         </div>
         <p
           class="is-invalid-message text-danger mt-1"
@@ -104,6 +105,7 @@
       <p class="result-label">Difference</p>
       <output class="calc-result" for="base-date second-date" x-text="differenceSummary"></output>
       <ul>
+        <li>Years + days: <span x-text="yearsDisplay"></span></li>
         <li>Months: <span x-text="monthsDisplay"></span></li>
         <li>Weeks + days: <span x-text="weeksDisplay"></span></li>
         <li>Days: <span x-text="daysDisplay"></span></li>
