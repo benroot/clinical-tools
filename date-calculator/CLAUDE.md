@@ -26,7 +26,8 @@ app does.
 
 Both boxes accept the same formats — a literal `MM/DD/YYYY` date, a bare
 four-digit year (`2026` → January 1, 2026), or an offset (`t`/`w`/`m`/`y`).
-The bare-year form is date-calculator only (`resolveCalculatorDate` in
+A bare `t` is shorthand for `t+0`. The bare-year and bare-`t` forms are
+date-calculator only (`resolveCalculatorDate` in
 `app.js`, wrapping the shared `resolveDateField`) so other apps' date fields
 don't silently accept it. Like an offset, a year is rewritten to the full
 `MM/DD/YYYY` date when the field is committed (blur or Enter). The base-date box's offset is relative to *today*;

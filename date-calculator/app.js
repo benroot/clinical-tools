@@ -12,13 +12,16 @@ const YEAR_ONLY_PATTERN = /^\d{4}$/;
 
 /**
  * Like resolveDateField, but also accepts a bare four-digit year
- * as January 1 of that year.
+ * as January 1 of that year, and a bare "t" as "t+0".
  * @param {string} rawValue
  * @param {Date} [referenceDate]
  * @returns {Date|null}
  */
 function resolveCalculatorDate(rawValue, referenceDate) {
-  const raw = (rawValue || "").trim();
+  let raw = (rawValue || "").trim();
+  // A bare "t" is shorthand for "t+0": today in the base field, the
+  // base date itself in the second field.
+  if (raw.toLowerCase() === "t") raw = "t+0";
   if (YEAR_ONLY_PATTERN.test(raw)) {
     const date = new Date(2000, 0, 1);
     // setFullYear, not the constructor, so years 0000–0099 aren't
