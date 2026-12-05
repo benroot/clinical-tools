@@ -65,7 +65,8 @@ added (see iterations).
 - Compute the selected mg/kg dose in mg, convert to volume of 160 mg/5 mL
   suspension in mL.
 - Display both in a result panel: **mL is primary** (larger/first — this is
-  what's actually measured and given), **mg is secondary** (supporting
+  what's actually measured and given, shown with the
+  concentration it assumes, e.g. `4.7 mL of 160 mg/5 mL`), **mg is secondary** (supporting
   detail).
 
 ### Future work (not yet started)

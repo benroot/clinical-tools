@@ -48,8 +48,8 @@ common code scaffold.
   - `pregnancy-calculator/` — estimate a due date from LMP (Naegele's Rule).
   - `dose-counter/` — figure out how many pills remain to prescribe for a
     course of medication, given doses already administered.
-  - `pediatric-dosing/` — weight-based dosing for common pediatric
-    medications (currently acetaminophen).
+  - `pediatric-dosing/` — Pediatric Tylenol: weight-based acetaminophen
+    dose and liquid volume.
   - `map-calculator/` — mean arterial pressure from separate systolic and
     diastolic blood pressure fields (2/3 diastolic + 1/3 systolic).
   - `bmi-calculator/` — BMI from any two of weight, height and BMI, plus a

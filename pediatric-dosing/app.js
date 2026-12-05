@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   Pediatric Dosing — Alpine component
+   Pediatric Tylenol — Alpine component
    Iteration 2: weight-based acetaminophen calculator. Iteration 1's
    guidelines and dosing table (in index.html) are static reference
    content and don't need this component.
@@ -7,6 +7,7 @@
    ------------------------------------------------------------- */
 
 const ACETAMINOPHEN_MG_PER_ML = 160 / 5; // 160 mg/5 mL suspension
+const ACETAMINOPHEN_CONCENTRATION_LABEL = "160 mg/5 mL";
 const KG_PER_LB = 0.45359237;
 
 // A number followed by a required unit: "kg"/"k", or "lb"/"lbs"/"#"
@@ -35,7 +36,7 @@ function parseWeightInput(rawValue) {
 }
 
 /**
- * Alpine component for the Pediatric Dosing page.
+ * Alpine component for the Pediatric Tylenol page.
  * Exposed on window so the inline x-data="pediatricDosing()" call in
  * index.html can find it.
  */
@@ -68,7 +69,8 @@ function pediatricDosing() {
       const weightKg = parsed.unit === "lb" ? parsed.value * KG_PER_LB : parsed.value;
       const doseMg = weightKg * this.dosePerKg;
 
-      this.doseMlDisplay = `${(doseMg / ACETAMINOPHEN_MG_PER_ML).toFixed(1)} mL`;
+      this.doseMlDisplay =
+        `${(doseMg / ACETAMINOPHEN_MG_PER_ML).toFixed(1)} mL of ${ACETAMINOPHEN_CONCENTRATION_LABEL}`;
       this.doseMgDisplay = `${Math.round(doseMg)} mg`;
     },
 
