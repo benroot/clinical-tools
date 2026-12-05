@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   Pregnancy Due Date Calculator — Alpine component
+   Pregnancy Dates — Alpine component
    Relies on shared/date-utils.js being loaded first for formatDate,
    parseDate, applyOffset, daysBetween, parseWeeksAndDays,
    formatWeeksAndDays, resolveDateField.
@@ -91,7 +91,7 @@ function resolveLmpFromGaInput(weeksRaw, daysRaw, today, gaReferenceDate) {
 }
 
 /**
- * Alpine component for the Pregnancy Due Date Calculator page.
+ * Alpine component for the Pregnancy Dates page.
  * Exposed on window so the inline x-data="pregnancyCalculator()"
  * call in index.html can find it.
  */

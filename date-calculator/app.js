@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   Date Calculator — Alpine component
+   Date Math — Alpine component
    Relies on shared/date-utils.js being loaded first for formatDate,
    resolveDateField, applyOffset, daysBetween, formatWeeksAndDays,
    formatMonthsAndDays.
@@ -48,7 +48,7 @@ function formatYearsAndDays(start, end) {
 }
 
 /**
- * Alpine component for the Date Calculator page.
+ * Alpine component for the Date Math page.
  * Exposed on window so the inline x-data="dateCalculator()" call
  * in index.html can find it.
  */

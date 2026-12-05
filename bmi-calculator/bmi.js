@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   BMI Calculator — pure parsing and math (no DOM, no Alpine)
+   BMI — pure parsing and math (no DOM, no Alpine)
    Weights are kg and heights are cm internally, at full precision.
    Rounding happens only in the format* helpers. Load before app.js.
    See CLAUDE.md in this folder for the spec.

@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------
-   BMI Calculator — Alpine component
+   BMI — Alpine component
    Relies on bmi.js (pure parsing, math and formatting) being
    loaded first. See CLAUDE.md in this folder for the spec.
    ------------------------------------------------------------- */
@@ -19,7 +19,7 @@ function unitStatusText(unit, labels) {
 }
 
 /**
- * Alpine component for the BMI Calculator page.
+ * Alpine component for the BMI page.
  * Exposed on window so the inline x-data="bmiCalculator()" call
  * in index.html can find it.
  */
