@@ -134,20 +134,26 @@ function weightAtBmi(bmi, cm) {
   return bmi * m * m;
 }
 
-function heightFromWeightAndBmi(kg, bmi) {
-  return Math.sqrt(kg / bmi) * 100;
-}
+/* ---------- Plausibility ---------- */
+
+// Values outside these still calculate; they only get a "check the
+// value" note, since a very short or very heavy patient is real.
+const PLAUSIBLE_RANGES = {
+  cm: { min: 100, max: 250, note: "Check the height: it's outside 100–250 cm (about 3 ft 3 in to 8 ft 2 in)." },
+  kg: { min: 20, max: 400, note: "Check the weight: it's outside 20–400 kg (about 44–882 lb)." },
+  bmi: { min: 10, max: 80, note: "Check the BMI: it's outside 10–80." },
+};
 
 /**
- * Given any two of kg, cm and bmi (the third undefined), returns
- * all three.
- * @param {{kg?: number, cm?: number, bmi?: number}} known
- * @returns {{kg: number, cm: number, bmi: number}}
+ * The "check the value" note for an out-of-range value, else "".
+ * @param {"cm"|"kg"|"bmi"} kind
+ * @param {number|null} value
+ * @returns {string}
  */
-function solveBaseline({ kg, cm, bmi }) {
-  if (bmi === undefined) return { kg, cm, bmi: bmiFromWeightAndHeight(kg, cm) };
-  if (cm === undefined) return { kg, cm: heightFromWeightAndBmi(kg, bmi), bmi };
-  return { kg: weightAtBmi(bmi, cm), cm, bmi };
+function plausibilityNote(kind, value) {
+  if (value === null) return "";
+  const range = PLAUSIBLE_RANGES[kind];
+  return value < range.min || value > range.max ? range.note : "";
 }
 
 /** Rounds half away from zero to 1 decimal. */

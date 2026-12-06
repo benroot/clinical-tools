@@ -1,0 +1,11 @@
+/* -------------------------------------------------------------
+   BMI — app-level styles, layered on Bootstrap + shared/style.css
+   ------------------------------------------------------------- */
+
+/* The field the app last filled in (BMI, or weight after a BMI
+   edit). A subtle tint, never the disabled attribute: the field stays
+   editable. Color isn't the only cue: a "Calculated from ..." note
+   shows under the field too (WCAG 1.4.1). */
+.form-control.is-calculated {
+  background-color: var(--bs-primary-bg-subtle);
+}

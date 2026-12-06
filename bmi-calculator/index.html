@@ -19,6 +19,9 @@
 
   <!-- Shared scaffold styles for this family of apps -->
   <link rel="stylesheet" href="../shared/style.css">
+
+  <!-- This app's own styles -->
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -33,17 +36,18 @@
 
     <header class="app-header">
       <h1>BMI</h1>
-      <p>Enter any two of height, weight and BMI to get the third, then try out a target and see weight loss and BMI category thresholds.</p>
+      <p>Enter height and weight to get BMI, or height and BMI to get weight.</p>
     </header>
 
-    <!-- Polite announcements for calculated results. -->
+    <!-- Polite announcements of each recalculated value. -->
     <p class="visually-hidden" aria-live="polite" x-text="status"></p>
 
     <!-- 1. Baseline -->
     <section aria-labelledby="baseline-heading">
       <h2 id="baseline-heading">Baseline</h2>
 
-      <form novalidate @submit.prevent="calculateBaseline()">
+      <!-- Calculates live as you type: no Calculate button -->
+      <form novalidate @submit.prevent>
 
         <div class="field-group">
           <label for="height-input" class="form-label">Height</label>
@@ -51,12 +55,12 @@
             <div class="btn-group" role="group" aria-label="Height unit">
               <input
                 type="radio" class="btn-check" name="height-unit" id="height-unit-ftin"
-                value="ftin" autocomplete="off" x-model="heightUnit" @change="heightError = ''">
+                value="ftin" autocomplete="off" x-model="heightUnit" @change="changeHeightUnit()">
               <label class="btn btn-outline-primary" for="height-unit-ftin">ft/in</label>
 
               <input
                 type="radio" class="btn-check" name="height-unit" id="height-unit-cm"
-                value="cm" autocomplete="off" x-model="heightUnit" @change="heightError = ''">
+                value="cm" autocomplete="off" x-model="heightUnit" @change="changeHeightUnit()">
               <label class="btn btn-outline-primary" for="height-unit-cm">cm</label>
             </div>
             <div class="d-flex flex-grow-1 align-items-center gap-2">
@@ -68,12 +72,13 @@
                 inputmode="decimal"
                 autocomplete="off"
                 size="4"
-                aria-describedby="height-cm height-error"
+                aria-describedby="height-cm height-warning height-error"
                 :aria-label="heightUnit === 'ftin' ? 'Height, feet' : null"
                 :aria-invalid="heightError ? 'true' : 'false'"
                 x-ref="heightInput"
                 x-model="heightInput"
-                @input="heightError = ''">
+                @input.debounce.400ms="commitHeight()"
+                @blur="commitHeight()">
               <span aria-hidden="true" x-show="heightUnit === 'ftin'">ft</span>
               <input
                 type="text"
@@ -84,15 +89,17 @@
                 autocomplete="off"
                 size="4"
                 aria-label="Height, inches"
-                aria-describedby="height-cm height-error"
+                aria-describedby="height-cm height-warning height-error"
                 :aria-invalid="heightError ? 'true' : 'false'"
                 x-show="heightUnit === 'ftin'"
                 x-model="heightInchesInput"
-                @input="heightError = ''">
+                @input.debounce.400ms="commitHeight()"
+                @blur="commitHeight()">
               <span aria-hidden="true" x-show="heightUnit === 'ftin'">in</span>
             </div>
           </div>
           <p id="height-cm" class="field-hint mb-0" x-show="heightNote" x-text="heightNote"></p>
+          <p id="height-warning" class="field-hint mb-0" x-show="heightWarning" x-text="heightWarning"></p>
           <p id="height-error" class="is-invalid-message text-danger mt-1" x-show="heightError" x-text="heightError"></p>
         </div>
 
@@ -102,12 +109,12 @@
             <div class="btn-group" role="group" aria-label="Weight unit">
               <input
                 type="radio" class="btn-check" name="weight-unit" id="weight-unit-lb"
-                value="lb" autocomplete="off" x-model="weightUnit" @change="weightError = ''">
+                value="lb" autocomplete="off" x-model="weightUnit" @change="changeWeightUnit()">
               <label class="btn btn-outline-primary" for="weight-unit-lb">lb</label>
 
               <input
                 type="radio" class="btn-check" name="weight-unit" id="weight-unit-kg"
-                value="kg" autocomplete="off" x-model="weightUnit" @change="weightError = ''">
+                value="kg" autocomplete="off" x-model="weightUnit" @change="changeWeightUnit()">
               <label class="btn btn-outline-primary" for="weight-unit-kg">kg</label>
             </div>
             <div class="flex-grow-1">
@@ -119,14 +126,17 @@
                 inputmode="decimal"
                 autocomplete="off"
                 size="8"
-                aria-describedby="weight-kg weight-error"
+                aria-describedby="weight-kg weight-warning weight-error"
                 :aria-invalid="weightError ? 'true' : 'false'"
+                :class="{ 'is-calculated': calculated === 'weight' }"
                 x-ref="weightInput"
                 x-model="weightInput"
-                @input="weightError = ''">
+                @input.debounce.400ms="commitWeight()"
+                @blur="commitWeight()">
             </div>
           </div>
           <p id="weight-kg" class="field-hint mb-0" x-show="weightNote" x-text="weightNote"></p>
+          <p id="weight-warning" class="field-hint mb-0" x-show="weightWarning" x-text="weightWarning"></p>
           <p id="weight-error" class="is-invalid-message text-danger mt-1" x-show="weightError" x-text="weightError"></p>
         </div>
 
@@ -139,26 +149,25 @@
             class="form-control"
             inputmode="decimal"
             autocomplete="off"
-            aria-describedby="bmi-computed bmi-hint bmi-error"
+            aria-describedby="bmi-note bmi-warning bmi-hint bmi-error"
             :aria-invalid="bmiError ? 'true' : 'false'"
-            :readonly="!!baseline"
+            :class="{ 'is-calculated': calculated === 'bmi' }"
             x-ref="bmiInput"
             x-model="bmiInput"
-            @input="bmiError = ''">
-          <p id="bmi-computed" class="field-hint mb-0" x-show="baseline">Calculated from weight and height. Use Start over to enter a BMI yourself.</p>
+            @input.debounce.400ms="commitBmi()"
+            @blur="commitBmi()">
+          <p id="bmi-note" class="field-hint mb-0" x-show="bmiNote" x-text="bmiNote"></p>
+          <p id="bmi-warning" class="field-hint mb-0" x-show="bmiWarning" x-text="bmiWarning"></p>
           <p id="bmi-hint" class="field-hint mb-0">For example 27.5. No unit needed.</p>
           <p id="bmi-error" class="is-invalid-message text-danger mt-1" x-show="bmiError" x-text="bmiError"></p>
         </div>
 
-        <p class="is-invalid-message text-danger" x-show="baselineError" x-text="baselineError" role="alert"></p>
-
-        <button type="submit" class="btn btn-primary">Calculate</button>
         <button type="button" class="btn btn-outline-secondary" @click="startOver()">Start over</button>
       </form>
 
       <template x-if="baseline">
         <section class="result-panel" aria-labelledby="baseline-results-heading">
-          <h3 id="baseline-results-heading" class="h5" tabindex="-1" x-ref="baselineResultsHeading">Baseline results</h3>
+          <h3 id="baseline-results-heading" class="h5">Baseline results</h3>
           <dl class="mb-0">
             <dt>BMI</dt>
             <dd>
@@ -177,9 +186,9 @@
     <!-- 2. Target -->
     <section class="mt-5" aria-labelledby="target-heading">
       <h2 id="target-heading">Target</h2>
-      <p class="field-hint" x-show="!baseline">Calculate a baseline first. The target is compared against it.</p>
+      <p class="field-hint" x-show="!baseline">Enter a baseline height and weight (or BMI) first. The target is compared against it.</p>
 
-      <form novalidate @submit.prevent="calculateTarget()">
+      <form novalidate @submit.prevent>
         <fieldset :disabled="!baseline">
 
           <fieldset class="field-group">
@@ -203,12 +212,12 @@
               <div class="btn-group" role="group" aria-label="Goal weight unit">
                 <input
                   type="radio" class="btn-check" name="target-unit" id="target-unit-lb"
-                  value="lb" autocomplete="off" x-model="targetUnit" @change="targetError = ''">
+                  value="lb" autocomplete="off" x-model="targetUnit" @change="changeTargetUnit()">
                 <label class="btn btn-outline-primary" for="target-unit-lb">lb</label>
 
                 <input
                   type="radio" class="btn-check" name="target-unit" id="target-unit-kg"
-                  value="kg" autocomplete="off" x-model="targetUnit" @change="targetError = ''">
+                  value="kg" autocomplete="off" x-model="targetUnit" @change="changeTargetUnit()">
                 <label class="btn btn-outline-primary" for="target-unit-kg">kg</label>
               </div>
               <div class="flex-grow-1">
@@ -223,7 +232,8 @@
                   aria-describedby="target-kg target-weight-error"
                   :aria-invalid="targetError ? 'true' : 'false'"
                   x-model="targetInput"
-                  @input="targetError = ''">
+                  @input.debounce.400ms="commitTarget()"
+                  @blur="commitTarget()">
               </div>
             </div>
             <p id="target-kg" class="field-hint mb-0" x-show="targetNote" x-text="targetNote"></p>
@@ -242,11 +252,11 @@
               aria-describedby="target-bmi-error"
               :aria-invalid="targetError ? 'true' : 'false'"
               x-model="targetInput"
-              @input="targetError = ''">
+              @input.debounce.400ms="commitTarget()"
+              @blur="commitTarget()">
             <p id="target-bmi-error" class="is-invalid-message text-danger mt-1" x-show="targetError" x-text="targetError"></p>
           </div>
 
-          <button type="submit" class="btn btn-primary">Calculate target</button>
         </fieldset>
       </form>
 
@@ -271,7 +281,7 @@
     <!-- 3. Weight loss thresholds -->
     <section class="mt-5" aria-labelledby="loss-heading">
       <h2 id="loss-heading">Weight loss thresholds</h2>
-      <p class="field-hint" x-show="!baseline">Calculate a baseline first. These are measured from the baseline weight.</p>
+      <p class="field-hint" x-show="!baseline">Enter a baseline height and weight (or BMI) first. These are measured from the baseline weight.</p>
 
       <div class="table-responsive" x-show="baseline">
         <table class="table table-sm">
@@ -303,7 +313,7 @@
     <!-- 4. BMI category thresholds -->
     <section class="mt-5" aria-labelledby="category-heading">
       <h2 id="category-heading">BMI category thresholds</h2>
-      <p class="field-hint" x-show="!baseline">Calculate a baseline first. These weights depend on the baseline height.</p>
+      <p class="field-hint" x-show="!baseline">Enter a baseline height and weight (or BMI) first. These weights depend on the baseline height.</p>
 
       <div class="table-responsive" x-show="baseline">
         <table class="table table-sm">

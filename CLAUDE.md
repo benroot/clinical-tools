@@ -52,8 +52,9 @@ common code scaffold.
     dose and liquid volume.
   - `map-calculator/` — mean arterial pressure from separate systolic and
     diastolic blood pressure fields (2/3 diastolic + 1/3 systolic).
-  - `bmi-calculator/` — BMI from any two of weight, height and BMI, plus a
-    target "what if" and weight loss / BMI category threshold tables.
+  - `bmi-calculator/` — live BMI from height and weight (or weight from
+    height and BMI), plus a target "what if" and weight loss / BMI
+    category threshold tables.
   - `morphine-equivalents/` — opioid equianalgesic conversion: one dose of
     one opioid/route to the equivalent dose of every other.
 
