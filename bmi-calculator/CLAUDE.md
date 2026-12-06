@@ -53,11 +53,13 @@ Same entry pattern as `pediatric-dosing/`: plain number fields
 unit buttons to the right, wrapping above the field when the row is too
 narrow (`flex-wrap-reverse`).
 
-- **Weight** and **goal weight**: `[kg | lb]`. **Height**: `[ft/in | cm]`.
-  No unit is preselected. As soon as a field holds a number with no unit,
-  a plain (non-error) note under it says "Choose kg or lb." / "Choose
-  ft/in or cm."; Calculate without a unit turns that into the field's
-  error instead.
+- **Height**: `[ft/in | cm]`. **Weight** and **goal weight**: `[lb | kg]`.
+  The first button is preselected on load and after Start over (ft/in,
+  lb). A calculated weight or height still switches to the matching
+  unit system (see above).
+- Because a unit is always picked, the "Choose kg or lb." / "Choose ft/in
+  or cm." note and error are a fallback only; they show if a field ever
+  has a number but no unit.
 - Picking ft/in turns the height field into feet and shows a second
   inches field beside it (`5` ft `10` in). Either may be blank (`5` ft,
   or `70` in). The cm unit uses the one field. Plain inches and meters

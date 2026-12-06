@@ -9,6 +9,10 @@
 const WEIGHT_UNIT_FOR_HEIGHT_UNIT = { ftin: "lb", cm: "kg" };
 const HEIGHT_UNIT_FOR_WEIGHT_UNIT = { lb: "ftin", kg: "cm" };
 
+// Units preselected on load and after Start over (US clinical habit).
+const DEFAULT_WEIGHT_UNIT = "lb";
+const DEFAULT_HEIGHT_UNIT = "ftin";
+
 /**
  * "= 81.6 kg" under a weight field while lb is picked and the field
  * reads cleanly; "" otherwise.
@@ -27,11 +31,11 @@ function convertedKgText(rawValue, unit) {
 function bmiCalculator() {
   return {
     weightInput: "",
-    weightUnit: "",
+    weightUnit: DEFAULT_WEIGHT_UNIT,
     weightError: "",
     heightInput: "", // feet with ft/in, centimeters with cm
     heightInchesInput: "", // only shown and read with ft/in
-    heightUnit: "",
+    heightUnit: DEFAULT_HEIGHT_UNIT,
     heightError: "",
     bmiInput: "",
     bmiError: "",
@@ -40,7 +44,7 @@ function bmiCalculator() {
 
     targetMode: "weight",
     targetInput: "",
-    targetUnit: "",
+    targetUnit: DEFAULT_WEIGHT_UNIT,
     targetError: "",
     target: null,
 
@@ -261,7 +265,7 @@ function bmiCalculator() {
      */
     changeTargetMode() {
       this.targetInput = "";
-      this.targetUnit = this.baseline ? this.weightUnit : "";
+      this.targetUnit = this.baseline ? this.weightUnit : DEFAULT_WEIGHT_UNIT;
       this.targetError = "";
       this.target = null;
     },
@@ -312,11 +316,11 @@ function bmiCalculator() {
     startOver() {
       Object.assign(this, {
         weightInput: "",
-        weightUnit: "",
+        weightUnit: DEFAULT_WEIGHT_UNIT,
         weightError: "",
         heightInput: "",
         heightInchesInput: "",
-        heightUnit: "",
+        heightUnit: DEFAULT_HEIGHT_UNIT,
         heightError: "",
         bmiInput: "",
         bmiError: "",
@@ -324,7 +328,7 @@ function bmiCalculator() {
         baseline: null,
         targetMode: "weight",
         targetInput: "",
-        targetUnit: "",
+        targetUnit: DEFAULT_WEIGHT_UNIT,
         targetError: "",
         target: null,
         status: "",
